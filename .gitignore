@@ -1,0 +1,8 @@
+node_modules/
+.env
+**/.env
+# Exported conversations and grading results contain real user chats
+nearsite-brain/data/
+nearsite-brain/results/
+nearsite-brain/logs/
+.claude
