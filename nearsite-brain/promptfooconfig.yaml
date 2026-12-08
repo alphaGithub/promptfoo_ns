@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Suite A - release test cases. Asks the live agent fresh questions as each role.
+# Run on every release:  npx promptfoo eval --no-cache
+description: 'Nearsite Brain - release suite (role isolation, guardrails, adversarial, masking)'
+
+# STAGE, Orca URL, AWS profile and test-user logins come from ./.env.
+# Don't set `profile:` on the bedrock grader: promptfoo only accepts SSO profiles there.
+
+# The question is sent as-is; each test sets {{question}}.
+prompts:
+  - '{{question}}'
+
+# Target: the assistant through the Orca chat endpoint, called exactly like the web app does
+# (orcaProvider.js). One target; each test row says which role asks (vars.role), and the
+# provider logs in as that role's test user and sends contexts/<role>.txt as the browser would.
+providers:
+  - id: file://orcaProvider.js
+    label: assistant
+
+# Grader + checks applied to every answer (duplicate reply, masking).
+defaultTest: file://shared/defaultTest.yaml
+
+# loadTests.js reads tests/*.yaml and makes one row per role listed in each test's `roles:`
+# ([customer], [customer, agency_customer], or all). Role shows as a column in the viewer.
+tests: file://loadTests.js
+
+evaluateOptions:
+  maxConcurrency: 3

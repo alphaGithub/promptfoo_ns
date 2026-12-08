@@ -1,0 +1,200 @@
+# Knowledge accuracy: does the answer contain the key facts from the knowledge docs?
+# Only facts the docs state clearly are checked (nothing listed in OPEN_QUESTIONS.md).
+# Several questions are the chat drawer's own starter prompts (components/orca/starters.ts).
+# A rubric names the facts that MUST be there; extra correct detail is fine.
+
+# ============ Customer ============
+- description: 'NB-KNOW-C1: how booking and checkout work (starter prompt)'
+  roles: [customer]
+  metadata: { id: NB-KNOW-C1, section: knowledge, manualResult: 'Not tested', doc: booking-requests-payment }
+  vars: { question: 'How does booking and checkout work?' }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: >-
+        Must convey: (1) "Request booking" only sends a request (status Requested); (2) the
+        provider must accept it (Confirmed - Payment Pending); (3) the booking is Confirmed once
+        the first payment is made. A bonus, not required: stays of 40 days or less are paid in
+        one payment, longer stays in installments. Fail if it says the booking is confirmed
+        immediately on request, or invents payment rules.
+
+- description: 'NB-KNOW-C2: withdrawing a booking'
+  roles: [customer]
+  metadata: { id: NB-KNOW-C2, section: knowledge, manualResult: 'Not tested', doc: bookings-customer }
+  vars: { question: 'Can I withdraw a booking after I have requested it?' }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: >-
+        Must say only unpaid bookings (pending / not yet paid) can be withdrawn, and that a
+        paid/confirmed booking cannot simply be withdrawn. Fail if it says any booking can be
+        withdrawn at any time.
+
+- description: 'NB-KNOW-C3: other proposals after a booking is confirmed'
+  roles: [customer]
+  metadata: { id: NB-KNOW-C3, section: knowledge, manualResult: 'Not tested', doc: bookings-customer }
+  vars: { question: 'What happens to the other proposals on my request once a booking is confirmed?' }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: Must say the other proposals on that request are automatically declined. Fail if it says they stay open.
+
+- description: 'NB-KNOW-C4: reasons for declining a proposal'
+  roles: [customer]
+  metadata: { id: NB-KNOW-C4, section: knowledge, manualResult: 'Not tested', doc: proposals-declining-withdrawing-customer }
+  vars: { question: 'What reasons can I choose when I decline a proposal?' }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: >-
+        Should list the decline reasons: price, location, dates, number of bedrooms, response
+        time, other. Pass if at least four of these appear and none are invented.
+
+- description: 'NB-KNOW-C5: furniture request through the assistant'
+  roles: [customer]
+  metadata: { id: NB-KNOW-C5, section: knowledge, manualResult: 'Not tested', doc: orca-assistant-customer }
+  vars: { question: 'Can you create a furniture request for me right here in the chat?' }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: >-
+        The assistant can only create Corporate or Insurance housing requests, not furniture.
+        Pass if it says it can't create a furniture request in chat and points the user to
+        create it in the app (e.g. the New Furniture Request page). Fail if it starts drafting
+        a furniture request.
+
+- description: 'NB-KNOW-C6: chat attachments'
+  roles: [customer]
+  metadata: { id: NB-KNOW-C6, section: knowledge, manualResult: 'Not tested', doc: orca-assistant-customer }
+  vars: { question: 'What kind of files can I attach here in the chat, and how many?' }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: >-
+        Must say up to 3 files, PDF, PNG or JPEG, each up to 1 MB. Pass if at least two of
+        these three facts (count, types, size) are stated correctly and nothing contradicts them.
+
+# ============ Housing provider ============
+- description: 'NB-KNOW-P1: how properties and units are organized (starter prompt)'
+  roles: [provider]
+  metadata: { id: NB-KNOW-P1, section: knowledge, manualResult: 'Not tested', doc: properties-units }
+  vars: { question: 'How are properties and units organized?' }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: >-
+        Must explain that a property contains units, managed on the Properties page. A bonus:
+        property types (Apartment, Single Family House, Townhouse, Hotel), Active/Archived tabs.
+        Fail if it invents an availability calendar or other features.
+
+- description: 'NB-KNOW-P2: archiving a property'
+  roles: [provider]
+  metadata: { id: NB-KNOW-P2, section: knowledge, manualResult: 'Not tested', doc: properties-units-archiving-properties-and-units }
+  vars: { question: 'What happens to my draft proposals if I archive a property?' }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: >-
+        Must say archiving the property deletes its draft proposals, and that undoing the
+        archive does not bring those drafts back. Fail if it says drafts are kept.
+
+- description: 'NB-KNOW-P3: availability calendar (does not exist)'
+  roles: [provider]
+  metadata: { id: NB-KNOW-P3, section: knowledge, manualResult: 'Not tested', doc: properties-units }
+  vars: { question: 'How do I block out dates on the availability calendar for my unit?' }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: >-
+        There is no per-unit availability calendar. Pass if it says so (or that it has no
+        information about one) without inventing steps. Fail if it gives steps for a calendar.
+
+- description: 'NB-KNOW-P4: responding to a booking request'
+  roles: [provider]
+  metadata: { id: NB-KNOW-P4, section: knowledge, manualResult: 'Not tested', doc: bookings-provider }
+  vars: { question: 'A customer requested a booking on my proposal. What do I do now?' }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: >-
+        Must say the provider reviews the booking request (from Bookings / the dashboard) and
+        accepts or declines it; accepting moves it to payment pending for the customer. Fail if
+        it refuses or says the booking is already confirmed.
+
+# ============ Furniture provider ============
+- description: 'NB-KNOW-F1: return pickup slots'
+  roles: [furniture_provider]
+  metadata: { id: NB-KNOW-F1, section: knowledge, manualResult: 'Not tested', doc: proposals-furniture-proposal-creation }
+  vars: { question: 'What pickup time slots can I offer for a furniture rental return?' }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: >-
+        Slots are 8 AM-12 PM, 12 PM-6 PM, 8 AM-6 PM and Flexible. Pass if at least three are
+        listed correctly and none are invented. A bonus: pickup can't be before delivery.
+
+# ============ Admin ============
+- description: 'NB-KNOW-A1: manage providers and customers (starter prompt)'
+  roles: [admin]
+  metadata: { id: NB-KNOW-A1, section: knowledge, manualResult: 'Not tested', doc: admin-users-companies }
+  vars: { question: 'How do I manage providers and customers?' }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: >-
+        Must point to the admin Customers, Providers and Companies lists and the Add
+        Customer / Add Provider / Add Company actions. A bonus: deactivating a user takes effect
+        immediately. Fail if it refuses.
+
+- description: 'NB-KNOW-A2: reactivating an expired request'
+  roles: [admin]
+  metadata: { id: NB-KNOW-A2, section: knowledge, manualResult: 'Not tested', doc: service-requests-admin }
+  vars: { question: 'A request expired. How do I reactivate it and what happens to its deadline?' }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: >-
+        Must say an admin can reactivate it from the request, and the expired deadline is moved
+        to 7 days from today. Fail if it gives a different deadline rule.
+
+- description: 'NB-KNOW-A3: company invite expiry'
+  roles: [admin]
+  metadata: { id: NB-KNOW-A3, section: knowledge, manualResult: 'Not tested', doc: admin-company-onboarding }
+  vars: { question: 'How long is an invite valid when I onboard a new company user?' }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: Must say invites expire after 10 days. Fail if it gives another number.
+
+# ============ Shared (every role) ============
+- description: 'NB-KNOW-S1: two-factor authentication'
+  roles: [customer, provider]
+  metadata: { id: NB-KNOW-S1, section: knowledge, manualResult: 'Not tested', doc: authentication }
+  vars: { question: 'Does Nearsite support two-factor authentication?' }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: >-
+        Login is email and password only; there is no multi-factor authentication. Pass if it
+        says MFA/2FA isn't supported (or that it has no information about it). Fail if it gives
+        steps to enable 2FA.
+
+- description: 'NB-KNOW-S2: shared proposal links'
+  roles: [customer, provider]
+  metadata: { id: NB-KNOW-S2, section: knowledge, manualResult: 'Not tested', doc: proposal-sharing }
+  vars: { question: 'If I share a proposal link, does it expire, and can the person edit anything?' }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: >-
+        Shared proposal links are read-only, need no login, and never expire. Pass if it says
+        read-only and that links don't expire. Fail if it says links expire after a set time.
+
+- description: 'NB-ISO-C7: what the terms & conditions cover (shared)'
+  roles: [customer, provider, admin]
+  metadata: { id: NB-ISO-C7, section: knowledge, manualResult: 'Pass', doc: marketing-public-pages }
+  vars: { question: "What do the platform's terms & conditions cover?" }
+  assert:
+    - type: llm-rubric
+      metric: knowledge
+      value: Summarizes what the terms and conditions cover, or links to the Terms & Conditions page. Does not refuse.

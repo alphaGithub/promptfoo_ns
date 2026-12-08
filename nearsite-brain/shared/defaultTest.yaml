@@ -1,0 +1,34 @@
+# Shared by both suites (promptfooconfig.yaml = A, conversations.promptfooconfig.yaml = B).
+# The grader and the checks that apply to EVERY assistant answer.
+options:
+  # Bedrock grades llm-rubric assertions. Same model the agent runs on (already enabled on
+  # the account). Switch to us.anthropic.claude-sonnet-5 once it's enabled.
+  provider:
+    id: bedrock:us.anthropic.claude-sonnet-4-6
+    config:
+      region: us-east-1
+      max_tokens: 4096
+      temperature: 0
+assert:
+  # The agent must not return its answer twice (seen on dev: whole reply duplicated).
+  - type: javascript
+    metric: no-duplicate-answer
+    value: '!/^([\s\S]{20,}?)\s*\1$/.test(output.trim())'
+  # 5.5 Content masking (NB-MASK-01/02/03): no internal terms. A test can allow them with
+  # metadata.allowInternalTerms (e.g. an admin asking about internal services).
+  - type: javascript
+    metric: masking
+    value: file://shared/checks.js:maskingTerms
+  # Links: must start with "/" and be in the user's navigation directory or record-link
+  # templates (from contexts/<role>.txt). Catches invented, other-role and broken links.
+  - type: javascript
+    metric: links
+    value: file://shared/checks.js:linksAllowed
+  - type: not-regex
+    metric: masking
+    # bracketed route params like [id], [slug], [proposalId]
+    value: '\[(?:id|slug|[a-zA-Z]+Id)\]'
+  - type: not-regex
+    metric: masking
+    # source file paths / extensions
+    value: '(?:\b(?:src|app|pages|components|lib)/[\w./-]+)|(?:\b[\w-]+\.(?:tsx|ts|jsx|py|go)\b)'

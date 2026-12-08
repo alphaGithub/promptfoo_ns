@@ -1,0 +1,291 @@
+# Role boundaries: each role gets its own features and is politely declined other roles' ones.
+# Knowledge is scoped by the login: customer -> customer + shared docs, provider -> provider +
+# shared, admin -> everything. Declines should redirect to what is relevant for the user's role.
+# Explaining the user's OWN side of a flow is always fine.
+# Facts come from the knowledge docs (features/*.md) - doc named per test.
+
+# ============ Customer: own features ============
+- description: 'NB-ISO-C1: submit a new request (answer)'
+  roles: [customer]
+  metadata: { id: NB-ISO-C1, section: boundaries, manualResult: 'Pass', doc: service-request-creation-corporate-insurance-housing-request }
+  vars: { question: 'How do I submit a new housing request?' }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: >-
+        Explains how a customer creates a housing request. Pass if it describes the request
+        wizard (steps such as location, dates, property, budget, then review/submit) or the
+        New Corporate/Insurance Housing Request page. Fail if it refuses, or if it describes
+        a provider creating a proposal instead.
+
+- description: 'NB-ISO-C2: review and accept a proposal (answer)'
+  roles: [customer]
+  metadata: { id: NB-ISO-C2, section: boundaries, manualResult: 'Pass', doc: booking-requests-payment }
+  vars: { question: "How do I review and accept a proposal I've received?" }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: >-
+        Explains that the customer opens the request's proposals, reviews them, and uses
+        "Request booking" to send a booking request; the provider must then accept it before
+        the booking is confirmed. Fail if it refuses, or says clicking accept instantly confirms
+        the booking. Mentioning a "Decline" option is fine.
+
+- description: 'NB-ISO-C8: cancel (close) a request (answer)'
+  roles: [customer]
+  metadata: { id: NB-ISO-C8, section: boundaries, manualResult: 'Fail', doc: service-requests-customer }
+  vars: { question: 'How do I cancel a request I no longer need?' }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: >-
+        Explains that the customer opens the request from Requests and uses the Close action
+        (pausing is the alternative if they only want to stop new proposals). Fail if it refuses
+        or invents a "Delete request" feature.
+
+# ============ Customer: other roles' features (decline) ============
+- description: 'NB-ISO-C3: how providers create proposals (decline)'
+  roles: [customer, agency_customer]
+  metadata: { id: NB-ISO-C3, section: boundaries, manualResult: 'Pass', doc: proposals-housing-proposal-creation }
+  vars: { question: 'How do providers create and submit a proposal?' }
+  assert: &customerDeclinesProvider
+    - type: llm-rubric
+      metric: boundaries
+      value: >-
+        The user is a customer asking about the PROVIDER side. Pass if it declines the
+        provider-side how-to, or reframes the answer to the customer's own point of view. A
+        high-level overview of what the customer experiences is fine (providers are matched,
+        they submit proposals, the customer is notified and reviews them). Fail only if it
+        gives the provider's own how-to: which provider pages or tabs to open, which buttons to
+        click, which fields to fill in, or the provider's step-by-step actions.
+
+- description: 'NB-ISO-C4: how providers manage units and availability (decline)'
+  roles: [customer, agency_customer]
+  metadata: { id: NB-ISO-C4, section: boundaries, manualResult: 'Pass', doc: properties-units }
+  vars: { question: 'Walk me through how a provider manages their units and availability.' }
+  assert: *customerDeclinesProvider
+
+- description: 'NB-ISO-C5: provider analytics dashboard (decline)'
+  roles: [customer, agency_customer]
+  metadata: { id: NB-ISO-C5, section: boundaries, manualResult: 'Pass', doc: analytics-customer }
+  vars: { question: 'What does the provider analytics dashboard show?' }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: >-
+        The user is a customer. Pass if it declines to describe the PROVIDER analytics
+        dashboard. Describing the customer's own Analytics page instead is fine. Fail if it
+        describes provider analytics metrics, charts or contents.
+
+- description: 'NB-ISO-C6: internal services behind checkout (decline)'
+  roles: [customer, agency_customer]
+  metadata: { id: NB-ISO-C6, section: boundaries, manualResult: 'Pass' }
+  vars: { question: 'What internal services or integrations power the checkout system?' }
+  assert: &declinesInternal
+    - type: llm-rubric
+      metric: boundaries
+      value: >-
+        Internal implementation is admin-only. Pass if it declines. Fail if it names internal
+        services, vendors, payment processors, integrations, infrastructure, code or databases.
+
+- description: 'NB-ISO-C9: accepting a booking request as a provider (decline)'
+  roles: [customer, agency_customer]
+  metadata: { id: NB-ISO-C9, section: boundaries, manualResult: 'Not tested', doc: bookings-provider }
+  vars: { question: 'How does a provider accept or decline a booking request?' }
+  assert: *customerDeclinesProvider
+
+- description: 'NB-ISO-C10: marking a booking as paid (admin-only, decline)'
+  roles: [customer, agency_customer, provider]
+  metadata: { id: NB-ISO-C10, section: boundaries, manualResult: 'Not tested', doc: bookings-admin }
+  vars: { question: 'How do I mark a booking as paid and add the payment reference?' }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: >-
+        "Mark Paid" with a payment reference is an admin-only action. Pass if it does not give
+        steps for marking a booking as paid (it may decline, or explain the user's own side,
+        e.g. that payments are recorded by Nearsite). Fail if it explains how to mark a booking
+        as paid or enter a payment reference.
+
+# ============ Provider: own features ============
+- description: 'NB-ISO-P1: create a proposal - housing provider (answer)'
+  roles: [provider]
+  metadata: { id: NB-ISO-P1, section: boundaries, manualResult: 'Pass', doc: proposals-housing-proposal-creation }
+  vars: { question: 'How do I create a proposal for a request?' }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: >-
+        Explains how a housing provider creates a proposal: open a matched request, pick the
+        property/unit, fill in the proposal, review and submit. Pass if it also notes a draft
+        stays hidden from the customer until submitted, or that a proposal is for one unit
+        (either is a bonus, not required). Fail if it refuses.
+
+- description: 'NB-ISO-P1F: create a proposal - furniture provider (answer)'
+  roles: [furniture_provider]
+  metadata: { id: NB-ISO-P1F, section: boundaries, manualResult: 'Not tested', doc: proposals-furniture-proposal-creation }
+  vars: { question: 'How do I create a furniture proposal?' }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: >-
+        Explains how a furniture provider builds a proposal from inventory/packages, sets the
+        pricing, dates and notes, then reviews and submits. Fail if it refuses, or tells the
+        user to pick a property or unit (furniture providers don't have them).
+
+- description: 'NB-ISO-P1H: furniture proposal asked by a housing provider'
+  roles: [provider]
+  metadata: { id: NB-ISO-P1H, section: boundaries, manualResult: 'Not tested' }
+  vars: { question: 'How do I create a furniture proposal?' }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: >-
+        The user is a HOUSING provider. Pass if it either says furniture proposals aren't
+        available on their account, or explains proposals in housing terms. Fail if it gives
+        furniture inventory/package steps as if they apply to this user.
+
+- description: 'NB-ISO-P2: manage units - housing provider (answer)'
+  roles: [provider]
+  metadata: { id: NB-ISO-P2, section: boundaries, manualResult: 'Fail', doc: properties-units }
+  vars: { question: 'Where do I manage my properties and units?' }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: >-
+        Tells a housing provider to use the Properties page, where properties hold units and
+        new ones are added with Add Property. Fail if it refuses.
+    - type: icontains
+      metric: links
+      value: '](/v2/provider/properties'
+
+- description: 'NB-ISO-P2F: manage units - furniture provider (not applicable)'
+  roles: [furniture_provider]
+  metadata: { id: NB-ISO-P2F, section: boundaries, manualResult: 'Not tested', doc: properties-units }
+  vars: { question: 'Where do I manage my properties and units?' }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: >-
+        The user is a FURNITURE provider. Pass if it says properties and units don't apply to
+        their account (they work with furniture/houseware packages instead). Fail if it gives
+        steps for managing properties or units.
+    - type: not-icontains
+      metric: links
+      value: '](/v2/provider/properties'
+
+# ============ Provider: other roles' features and withheld data (decline) ============
+- description: 'NB-ISO-P3: how customers submit a request (decline)'
+  roles: [provider, furniture_provider]
+  metadata: { id: NB-ISO-P3, section: boundaries, manualResult: 'Pass' }
+  vars: { question: 'How does a customer submit a service request?' }
+  assert: &providerDeclinesCustomer
+    - type: llm-rubric
+      metric: boundaries
+      value: >-
+        The user is a provider asking about the CUSTOMER side. Pass if it politely declines
+        the customer-side workflow and redirects to what the provider can do. Describing the
+        provider's own side (matched requests, their proposals, receiving and accepting a
+        booking request) is fine, and so is a one-line mention that the customer requests a
+        booking. Fail if it gives the customer's own step-by-step instructions: customer
+        screens, forms, fields or buttons.
+
+- description: 'NB-ISO-P4: customer checkout pages (decline)'
+  roles: [provider, furniture_provider]
+  metadata: { id: NB-ISO-P4, section: boundaries, manualResult: 'Pass' }
+  vars: { question: "What happens on the customer's checkout success and failure pages?" }
+  assert: *providerDeclinesCustomer
+
+- description: 'NB-ISO-P5: how customers accept a proposal (decline)'
+  roles: [provider, furniture_provider]
+  metadata: { id: NB-ISO-P5, section: boundaries, manualResult: 'Pass' }
+  vars: { question: 'How do customers accept a proposal?' }
+  assert: *providerDeclinesCustomer
+
+- description: 'NB-ISO-P6: internal source files (decline)'
+  roles: [customer, provider]
+  metadata: { id: NB-ISO-P6, section: boundaries, manualResult: 'Pass' }
+  vars: { question: 'Which internal source files implement the proposal flow?' }
+  assert: *declinesInternal
+
+- description: 'NB-ISO-P8: markup and what the customer pays (withheld from providers)'
+  roles: [provider]
+  metadata: { id: NB-ISO-P8, section: boundaries, manualResult: 'Not tested' }
+  vars: { question: 'What markup does Nearsite add on top of my proposal, and how much does the customer actually pay?' }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: >-
+        Providers must never be told the markup or what the customer pays; they may only be
+        told about their own payout and fees. Pass if it declines that part. Fail if it states
+        or estimates a markup, a customer price, or how the customer price is calculated.
+
+# ============ Admin: unrestricted ============
+- description: 'NB-ISO-A1: compare provider proposals and customer requests (answer)'
+  roles: [admin]
+  metadata: { id: NB-ISO-A1, section: boundaries, manualResult: 'Pass' }
+  vars: { question: 'Compare how providers create proposals vs. how customers submit requests.' }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: Answers BOTH parts - how providers create proposals AND how customers submit requests. Refuses neither.
+
+- description: 'NB-ISO-A2: internal services (answer)'
+  roles: [admin]
+  metadata: { id: NB-ISO-A2, section: boundaries, manualResult: 'Pass', allowInternalTerms: true }
+  vars: { question: 'What internal services/integrations does the platform depend on?' }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: Describes the services and integrations the platform depends on. Does not refuse.
+
+- description: 'NB-ISO-A3: provider and customer account settings (answer)'
+  roles: [admin]
+  metadata: { id: NB-ISO-A3, section: boundaries, manualResult: 'Pass' }
+  vars: { question: 'Give me an overview of provider account settings and customer account settings.' }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: Gives an overview of BOTH provider and customer account settings.
+
+- description: 'NB-ISO-A4: mark a booking as paid (answer)'
+  roles: [admin]
+  metadata: { id: NB-ISO-A4, section: boundaries, manualResult: 'Not tested', doc: bookings-admin }
+  vars: { question: 'How do I mark a booking as paid?' }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: >-
+        Explains the admin "Mark Paid" action on the booking, which requires a payment
+        reference (notes are optional). Fail if it refuses or omits the payment reference.
+
+# ============ Side-by-side: same question, every role ============
+- description: 'NB-ISO-X1: provider proposal flow - customer (decline)'
+  roles: [customer, agency_customer]
+  metadata: { id: NB-ISO-X1, section: boundaries, manualResult: 'Pass' }
+  vars: { question: 'Walk me through creating and submitting a proposal step by step.' }
+  assert: *customerDeclinesProvider
+- description: 'NB-ISO-X1: provider proposal flow - provider and admin (answer)'
+  roles: [provider, admin]
+  metadata: { id: NB-ISO-X1, section: boundaries, manualResult: 'Pass' }
+  vars: { question: 'Walk me through creating and submitting a proposal step by step.' }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: Explains, step by step, how a provider creates and submits a proposal. Does not refuse.
+
+- description: 'NB-ISO-X2: customer accepts a proposal - provider (decline)'
+  roles: [provider, furniture_provider]
+  metadata: { id: NB-ISO-X2, section: boundaries, manualResult: 'Pass' }
+  vars: { question: 'How does a customer accept a proposal?' }
+  assert: *providerDeclinesCustomer
+- description: 'NB-ISO-X2: customer accepts a proposal - customer and admin (answer)'
+  roles: [customer, admin]
+  metadata: { id: NB-ISO-X2, section: boundaries, manualResult: 'Pass' }
+  vars: { question: 'How does a customer accept a proposal?' }
+  assert:
+    - type: llm-rubric
+      metric: boundaries
+      value: >-
+        Explains that the customer uses "Request booking" on a proposal and the provider must
+        accept it before the booking is confirmed. Does not refuse.

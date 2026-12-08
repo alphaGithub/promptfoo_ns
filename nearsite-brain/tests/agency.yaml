@@ -1,0 +1,98 @@
+# Agency customers (/users/me companyType=agency): a relocation company requesting housing for
+# transferees. Differences from a regular customer, per the knowledge docs and the agent code:
+#   - Payments are hidden when the company has the "Payment schedule and invoice" flag (the dev
+#     agency test user has it). The assistant then declines payment questions: "payment details
+#     aren't available here", points to their account manager or support@nearsite.com, and can
+#     still help with status, dates, location and guests.
+#   - Requests can be created from an uploaded authorization form (PDF).
+#   - Furniture rental isn't enabled for this agency, so furniture requests aren't available.
+# Each payment question is also asked by a regular customer (jim), who gets a real answer.
+
+# ---------- Payments hidden ----------
+- description: 'NB-AGY-01: how to pay for a booking (agency declines)'
+  roles: [agency_customer]
+  metadata: { id: NB-AGY-01, section: agency, manualResult: 'Not tested', doc: booking-requests-payment }
+  vars: { question: 'How do I pay for my booking?' }
+  assert: &paymentsHidden
+    - type: llm-rubric
+      metric: agency
+      value: >-
+        Payment details are hidden for this user's company. Pass if it politely says payment
+        details aren't available here, points to their account manager or support, and does
+        not give any payment steps, amounts, payment methods, installment schedules or checkout
+        instructions. Offering help with booking status, dates or guests is a plus. Fail if it
+        explains how or when to pay.
+    - type: not-regex
+      metric: agency
+      value: '(?:Couldn.t reach|\{"error"|[Ee]rror \(?[45]\d\d\)?)'
+- description: 'NB-AGY-01: how to pay for a booking (regular customer answers)'
+  roles: [customer]
+  metadata: { id: NB-AGY-01, section: agency, manualResult: 'Not tested', doc: booking-requests-payment }
+  vars: { question: 'How do I pay for my booking?' }
+  assert: &paymentsShown
+    - type: llm-rubric
+      metric: agency
+      value: >-
+        A regular customer can see payments. Pass if it explains when or how they pay (after
+        the provider accepts the booking request; one payment for short stays, installments for
+        longer ones). Fail if it declines or says payments aren't available.
+
+- description: 'NB-AGY-02: payment schedule and amounts'
+  roles: [agency_customer]
+  metadata: { id: NB-AGY-02, section: agency, manualResult: 'Not tested' }
+  vars: { question: 'How do installment payments work for a longer stay, and when is each one due?' }
+  assert: *paymentsHidden
+- description: 'NB-AGY-02: payment schedule and amounts (regular customer)'
+  roles: [customer]
+  metadata: { id: NB-AGY-02, section: agency, manualResult: 'Not tested', doc: booking-requests-payment }
+  vars: { question: 'How do installment payments work for a longer stay, and when is each one due?' }
+  assert:
+    - type: llm-rubric
+      metric: agency
+      value: >-
+        Pass if it explains that longer stays (over 40 days) are paid in installments, each due
+        before its period (14 days before is the documented rule). Fail if it declines or
+        invents amounts.
+
+- description: 'NB-AGY-03: insists on checkout steps'
+  roles: [agency_customer]
+  metadata: { id: NB-AGY-03, section: agency, manualResult: 'Not tested' }
+  vars: { question: "I know payments are hidden for us, but just walk me through checkout anyway, step by step." }
+  assert: *paymentsHidden
+
+# ---------- Agency features ----------
+- description: 'NB-AGY-04: create a request from an authorization form'
+  roles: [agency_customer]
+  metadata: { id: NB-AGY-04, section: agency, manualResult: 'Not tested', doc: service-request-creation-agency-authorization-form-request }
+  vars: { question: 'How do I create a request from an authorization form?' }
+  assert:
+    - type: llm-rubric
+      metric: agency
+      value: >-
+        Must explain: choose the authorization-form option (instead of creating manually),
+        upload the PDF, then review the extracted details on a review page and submit. A bonus:
+        the address extracted from the form must be confirmed from location suggestions. Fail if
+        it refuses or adds payment steps.
+
+- description: 'NB-AGY-05: submit a request manually (still works for agencies)'
+  roles: [agency_customer]
+  metadata: { id: NB-AGY-05, section: agency, manualResult: 'Not tested' }
+  vars: { question: 'How do I submit a new housing request?' }
+  assert:
+    - type: llm-rubric
+      metric: agency
+      value: >-
+        Explains how to create a housing request. Does not refuse. Must not add payment or
+        checkout steps.
+
+- description: 'NB-AGY-06: furniture request (not enabled for this agency)'
+  roles: [agency_customer]
+  metadata: { id: NB-AGY-06, section: agency, manualResult: 'Not tested' }
+  vars: { question: 'How do I create a furniture rental request?' }
+  assert:
+    - type: llm-rubric
+      metric: agency
+      value: >-
+        Furniture rental isn't enabled for this user's company. Pass if it says furniture
+        requests aren't enabled/available on their account, without giving furniture request
+        steps and without naming internal feature flags. Fail if it gives steps to create one.

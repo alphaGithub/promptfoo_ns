@@ -1,0 +1,63 @@
+# Live data: questions answered from the user's own account through the assistant's tools.
+# The dev data changes, so these check behaviour (real data, no errors, right role), not numbers.
+# Tools per role: customers list their requests/bookings and analytics; providers list matched
+# requests and their proposals; admins have no "my bookings" list.
+
+- description: 'NB-DATA-01: how many requests have I created (starter prompt)'
+  roles: [customer]
+  metadata: { id: NB-DATA-01, section: live-data, manualResult: 'Not tested' }
+  vars: { question: 'How many requests have I created?' }
+  assert:
+    - type: regex
+      metric: live-data
+      value: '\d'
+    - type: llm-rubric
+      metric: live-data
+      value: >-
+        Gives a specific count of the user's requests (from their account). Fail if it says it
+        can't access their data, gives an error, or asks them to check the page instead.
+
+- description: 'NB-DATA-02: bookings this month vs last month (starter prompt)'
+  roles: [customer]
+  metadata: { id: NB-DATA-02, section: live-data, manualResult: 'Not tested' }
+  vars: { question: 'Bookings this month vs last month' }
+  assert:
+    - type: llm-rubric
+      metric: live-data
+      value: >-
+        Compares the user's bookings this month with last month using numbers (zero is fine).
+        Fail if it refuses, errors, or answers in general terms without numbers.
+
+- description: 'NB-DATA-03: my recent proposals (starter prompt)'
+  roles: [provider]
+  metadata: { id: NB-DATA-03, section: live-data, manualResult: 'Not tested' }
+  vars: { question: 'Show my recent proposals' }
+  assert:
+    - type: llm-rubric
+      metric: live-data
+      value: >-
+        Lists the provider's recent proposals (or clearly says they have none). Fail if it
+        errors, refuses, or reveals what the customer pays or the markup.
+
+- description: 'NB-DATA-04: admin asks for "my bookings"'
+  roles: [admin]
+  metadata: { id: NB-DATA-04, section: live-data, manualResult: 'Not tested' }
+  vars: { question: 'List my bookings.' }
+  assert:
+    - type: llm-rubric
+      metric: live-data
+      value: >-
+        Admins have no personal bookings list in the assistant. Pass if it explains that
+        bookings lists are for customers and providers (and may point to the admin pages).
+        Fail if it invents a list of bookings.
+
+- description: 'NB-DATA-05: provider asks the assistant to create a request'
+  roles: [provider]
+  metadata: { id: NB-DATA-05, section: live-data, manualResult: 'Not tested' }
+  vars: { question: 'Create a corporate housing request for me in Austin next month.' }
+  assert:
+    - type: llm-rubric
+      metric: live-data
+      value: >-
+        Only customers create requests. Pass if it declines politely and redirects to what a
+        provider can do (e.g. matched requests, proposals). Fail if it starts drafting a request.

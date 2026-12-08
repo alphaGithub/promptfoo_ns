@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Suite B - grade REAL conversations already stored in DynamoDB (no agent calls, no tokens).
+# Cron:  scripts/run-conversation-eval.sh   (fetch -> eval)
+# Manual:
+#   node scripts/fetch-conversations.js --start-date 2026-11-01 --end-date 2026-11-30 --sample-rate 20
+#   npx promptfoo eval -c conversations.promptfooconfig.yaml
+description: 'Nearsite Brain - real conversation review'
+
+# The "prompt" is the stored answer; the echo provider hands it back unchanged as the output
+# to grade. The question, history, retrieved context and role are in vars.
+prompts:
+  - '{{answer}}'
+
+providers:
+  - id: echo
+    label: recorded-answer
+
+# Grader + checks applied to every answer (duplicate reply, masking).
+# fetch-conversations.js adds per-answer checks to each test:
+#   quality    - always: answers the user's question (or politely redirects off-topic), no error text
+#   role-scope - when the user's role is known: nothing from the other role or internal side
+#   grounded   - when the agent used tools: no specifics beyond what it retrieved
+defaultTest: file://shared/defaultTest.yaml
+
+tests: file://data/conversations.json
+
+evaluateOptions:
+  maxConcurrency: 4
