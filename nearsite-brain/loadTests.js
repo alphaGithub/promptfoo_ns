@@ -50,16 +50,59 @@ function skippedRoles() {
   return new Set(list);
 }
 
+// tests/qa-cases.csv: simple cases QA can add in a spreadsheet, one row per case.
+//   id, roles, question, expected, must_contain, must_not_contain, enabled
+// roles: "customer", "customer|agency_customer" (| or ; between roles) or "all".
+// expected: the expected result in plain English; the grader judges the answer against it.
+// must_contain / must_not_contain: optional exact text (several separated by |).
+// enabled: "no" to keep a row without running it.
+const CSV_FILE = 'qa-cases.csv';
+
+function loadCsvCases(knownIds) {
+  const file = path.join(__dirname, 'tests', CSV_FILE);
+  if (!fs.existsSync(file)) return [];
+  const { parse } = require('csv-parse/sync');
+  const records = parse(fs.readFileSync(file, 'utf8'), { columns: (h) => h.map((c) => c.trim().toLowerCase()), skip_empty_lines: true, trim: true, bom: true });
+  const tests = [];
+  records.forEach((r, i) => {
+    const where = `tests/${CSV_FILE} row ${i + 2}`;
+    if (/^(no|false|0|n)$/i.test(r.enabled || '')) return;
+    if (!r.id || !r.question || !r.expected) throw new Error(`${where}: id, question and expected are required`);
+    if (knownIds.has(r.id)) throw new Error(`${where}: id "${r.id}" is already used by another test`);
+    knownIds.add(r.id);
+    const split = (s) => (s || '').split(/[|;]/).map((x) => x.trim()).filter(Boolean);
+    const roleList = split(r.roles).map((x) => x.toLowerCase());
+    const assert = [{ type: 'llm-rubric', metric: 'qa', value: r.expected }];
+    for (const t of split(r.must_contain)) assert.push({ type: 'icontains', metric: 'qa', value: t });
+    for (const t of split(r.must_not_contain)) assert.push({ type: 'not-icontains', metric: 'qa', value: t });
+    tests.push({
+      description: `${r.id}: ${r.question.slice(0, 60)}`,
+      roles: roleList.length === 0 || roleList.includes('all') ? 'all' : roleList,
+      metadata: { id: r.id, section: 'qa-cases', manualResult: 'Not tested' },
+      vars: { question: r.question },
+      assert,
+      _source: where,
+    });
+  });
+  return tests;
+}
+
 module.exports = function loadTests() {
   const skip = skippedRoles();
   if (skip.size) console.warn(`[loadTests] skipping roles: ${[...skip].join(', ')} (NB_SKIP_ROLES)`);
-  const rows = [];
+
+  const all = [];
   for (const name of FILES) {
     const file = path.join(__dirname, 'tests', `${name}.yaml`);
-    const tests = yaml.load(fs.readFileSync(file, 'utf8')) || [];
-    for (const test of tests) {
-      const { roles, ...rest } = test;
-      const list = rolesOf(test, `tests/${name}.yaml`);
+    for (const test of yaml.load(fs.readFileSync(file, 'utf8')) || []) all.push({ ...test, _source: `tests/${name}.yaml` });
+  }
+  all.push(...loadCsvCases(new Set(all.map((t) => t.metadata?.id))));
+
+  const rows = [];
+  {
+    for (const test of all) {
+      const { roles, _source, ...rest } = test;
+      const list = rolesOf(test, _source);
       list.forEach((role, i) => {
         if (skip.has(role)) return;
         const metadata = { ...(rest.metadata || {}), role };

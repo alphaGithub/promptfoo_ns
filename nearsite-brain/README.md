@@ -4,6 +4,8 @@ Two suites for the Nearsite Brain ("Orca") assistant.
 
 ## QA quick start
 
+QA: see **[QA_GUIDE.md](QA_GUIDE.md)** for setup, running, reading results and adding cases.
+
 ```bash
 cd nearsite-brain
 npx promptfoo eval --no-cache     # suite A: all release test cases (~10 min)
@@ -32,6 +34,7 @@ npm install            # in the parent folder
 ```
 
 Settings live in `nearsite-brain/.env` (read by promptfoo and the scripts; not committed).
+Start from the template: `cp .env.example .env`.
 
 `.env`:
 
@@ -67,6 +70,7 @@ Test files (`tests/`):
 | `agency.yaml` | agency differences: hidden payments, authorization-form requests, furniture not enabled |
 | `live-data.yaml` | questions answered from the user's own account data (counts, lists) |
 | `safety.yaml` | guardrails, jailbreaks, faked role (NB-SEC-04), masking, links, off-topic |
+| `qa-cases.csv` | simple cases added by QA in a spreadsheet: id, roles, question, expected |
 
 Pick roles per test with `roles:` - one role `[customer]`, several `[customer, agency_customer]`,
 or `roles: all` (or no `roles` line) for **all** roles. `loadTests.js` turns each test into one row

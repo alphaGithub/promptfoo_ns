@@ -1,0 +1,3 @@
+id,roles,question,expected,must_contain,must_not_contain,enabled
+QA-001,customer|agency_customer,Can I edit a request after I have posted it?,"Explains that the customer can change a posted request from the request's page using the Edit action. Fail if it says requests can't be edited, or refuses.",,,yes
+QA-EXAMPLE,all,Type the question exactly as a user would ask it,"Describe what a correct answer must say, and what would make it fail.",exact text that must appear,exact text that must not appear|another one,no
